@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MitiShop</title>
+  <style>
+    :root{
+      --primary:#6b46c1;
+      --surface:#fff;
+      --muted:#666;
+      --radius:10px;
+      font-family: Arial, sans-serif;
+    }
+    body{
+      margin:0; 
+      min-height:100vh; 
+      display:flex; 
+      align-items:center; 
+      justify-content:center; 
+      background:#f5f5f5;
+    }
+    /* botão */
+    .miti-button{
+      background:var(--primary);
+      color:#fff;
+      border:0;
+      padding:10px 16px;
+      border-radius:var(--radius);
+      font-weight:bold;
+      cursor:pointer;
+      transition:0.2s;
+    }
+    .miti-button:hover{opacity:0.9;}
+    .miti-badge{
+      margin-left:8px;
+      background:#fff3;
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:0.8rem;
+    }
+    /* modal */
+    .miti-overlay{
+      position:fixed; inset:0;
+      display:none;
+      align-items:center; justify-content:center;
+      background:rgba(0,0,0,0.4);
+      z-index:999;
+    }
+    .miti-overlay.open{display:flex;}
+    .miti-panel{
+      background:var(--surface);
+      border-radius:var(--radius);
+      padding:16px;
+      width:90%; max-width:600px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.2);
+      animation:fadeIn .25s ease;
+    }
+    @keyframes fadeIn{
+      from{opacity:0; transform:translateY(-10px);}
+      to{opacity:1; transform:translateY(0);}
+    }
+    .miti-head{
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:12px;
+    }
+    .product{
+      display:flex; justify-content:space-between; align-items:center;
+      padding:8px 0; border-bottom:1px solid #eee;
+      gap:10px;
+    }
+    .product-name{font-weight:bold;}
+    .btn{padding:6px 10px; border:0; border-radius:var(--radius); cursor:pointer;}
+    .btn-primary{background:var(--primary); color:#fff;}
+    .btn-ghost{background:#eee;}
+    .btn[disabled]{background:#ccc; cursor:not-allowed;}
+    .cart{margin-top:12px; font-weight:bold;}
+    .stock{font-size:0.8rem; color:var(--muted);}
+  </style>
+</head>
+<body>
+
+  <!-- Uso -->
+  <miti-shop shop-title="MitiShop" currency="R$"></miti-shop>
+
+  <script>
+    class MitiShop extends HTMLElement {
+      constructor(){
+        super();
+        this.attachShadow({mode:'open'});
+        this.state = {
+          open:false, 
+          cart:[], 
+          items:[
+            {id:1,name:"Camiseta",price:59.90, stock:5},
+            {id:2,name:"Boné",price:39.90, stock:3},
+            {id:3,name:"Caneca",price:24.50, stock:2}
+          ]
+        };
+        this.render();
+      }
+
+      connectedCallback(){
+        this.title = this.getAttribute('shop-title') || 'mitiShop';
+        this.currency = this.getAttribute('currency') || 'R$';
+        this.shadowRoot.addEventListener('click', e=>{
+          if(e.target.classList.contains('open-shop')) this.toggle(true);
+          if(e.target.classList.contains('close-shop')) this.toggle(false);
+          if(e.target.classList.contains('add-btn')) this.add(e.target.dataset.id);
+        });
+      }
+
+      format(v){return `${this.currency} ${v.toFixed(2).replace('.',',')}`;}
+
+      add(id){
+        const item = this.state.items.find(i=>i.id==id);
+        if(!item || item.stock <= 0) return;
+        this.state.cart.push(item);
+        item.stock -= 1; // diminui estoque
+        this.render();
+      }
+
+      toggle(open){this.state.open=open; this.render();}
+
+      render(){
+        const c=this.state.cart.length;
+        const total=this.state.cart.reduce((s,i)=>s+i.price,0);
+        this.shadowRoot.innerHTML=`
+          <style>${document.querySelector("style").innerHTML}</style>
+          <button class="miti-button open-shop">${this.title}<span class="miti-badge">${c}</span></button>
+          <div class="miti-overlay ${this.state.open?'open':''}">
+            <div class="miti-panel">
+              <div class="miti-head">
+                <div><strong>${this.title}</strong></div>
+                <button class="close-shop btn btn-ghost">✕</button>
+              </div>
+              ${this.state.items.map(i=>`
+                <div class="product">
+                  <span class="product-name">${i.name}</span>
+                  <span>${this.format(i.price)}</span>
+                  <span class="stock">Estoque: ${i.stock}</span>
+                  <button class="btn btn-primary add-btn" data-id="${i.id}" ${i.stock<=0?'disabled':''}>+ add</button>
+                </div>`).join('')}
+              <div class="cart">Total: ${this.format(total)}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+    customElements.define('miti-shop', MitiShop);
+  </script>
+</body>
+</html>
